@@ -14,6 +14,8 @@ export interface Product {
   location: string
   /** Штук */
   quantity: number
+  /** Как считаем: штуками (по умолчанию) или «чуть-чуть» — есть/нет, без счёта */
+  measure?: 'pcs' | 'some'
   initialQuantity: number
   purchasedAt: string // YYYY-MM-DD
   expiresAt?: string
@@ -76,4 +78,4 @@ export interface DB {
   settings: Settings
 }
 
-export type ProductInput = Pick<Product, 'name' | 'location' | 'quantity' | 'purchasedAt' | 'expiresAt' | 'note'>
+export type ProductInput = Pick<Product, 'name' | 'location' | 'quantity' | 'purchasedAt' | 'expiresAt' | 'note'> & Partial<Pick<Product, 'measure'>>

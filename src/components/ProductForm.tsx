@@ -14,6 +14,7 @@ export function ProductForm({ product, defaultLocation, onClose }: { product?: P
   const [name, setName] = useState(product?.name ?? '')
   const [location, setLocation] = useState(product?.location ?? defaultLocation ?? db.locations[0]?.id ?? 'fridge')
   const [quantity, setQuantity] = useState(product?.quantity || 1)
+  const [measure, setMeasure] = useState<'pcs' | 'some'>(product?.measure ?? 'pcs')
   const [purchasedAt, setPurchasedAt] = useState(product?.purchasedAt ?? todayISO())
   const [expiresAt, setExpiresAt] = useState(product?.expiresAt ?? '')
   const [note, setNote] = useState(product?.note ?? '')
@@ -31,7 +32,7 @@ export function ProductForm({ product, defaultLocation, onClose }: { product?: P
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!name.trim()) return setError('Как называется продукт?')
-    const input = { name: name.trim(), location, quantity, purchasedAt, expiresAt: expiresAt || undefined, note: note.trim() || undefined }
+    const input = { name: name.trim(), location, quantity: measure === 'some' ? 1 : quantity, measure: measure === 'some' ? ('some' as const) : undefined, purchasedAt, expiresAt: expiresAt || undefined, note: note.trim() || undefined }
     if (product) actions.updateProduct(product.id, input)
     else actions.addProduct(input)
     onClose()
@@ -52,8 +53,11 @@ export function ProductForm({ product, defaultLocation, onClose }: { product?: P
         />
 
         <div className="form-line">
-          <span className="form-line-label">Штук</span>
-          <Stepper value={quantity} min={1} onChange={setQuantity} />
+          <div className="seg-mini">
+            <button type="button" className={measure === 'pcs' ? 'on' : ''} onClick={() => setMeasure('pcs')}>штуки</button>
+            <button type="button" className={measure === 'some' ? 'on' : ''} onClick={() => setMeasure('some')}>чуть-чуть</button>
+          </div>
+          {measure === 'pcs' && <Stepper value={quantity} min={1} onChange={setQuantity} />}
         </div>
 
         <div className="chips">

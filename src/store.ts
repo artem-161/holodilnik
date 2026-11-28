@@ -379,6 +379,13 @@ export const actions = {
     else patchProduct(id, { quantity: n })
   },
 
+  /** Переключить «штуки» ↔ «чуть-чуть». */
+  setMeasure(id: string, measure: 'pcs' | 'some') {
+    const p = state.products.find((x) => x.id === id)
+    if (!p) return
+    patchProduct(id, measure === 'some' ? { measure: 'some', quantity: p.quantity > 0 ? 1 : 0 } : { measure: undefined, quantity: Math.max(1, p.quantity) })
+  },
+
   finish(id: string) {
     patchProduct(id, { status: 'finished', closedAt: todayISO(), archived: undefined })
   },
@@ -499,6 +506,7 @@ export const actions = {
         let left = ing.qty
         for (const p of stockFor(ing.name, products)) {
           if (left <= 0) break
+          if (p.measure === 'some') { left = 0; break }
           const take = Math.min(left, p.quantity)
           left -= take
           if (p.quantity - take <= 0) close(p)

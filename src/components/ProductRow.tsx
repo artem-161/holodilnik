@@ -26,7 +26,11 @@ export function ProductRow({ product, onOpen, showLocation }: { product: Product
           {product.note && <span>💬</span>}
         </span>
       </span>
-      <Stepper size="sm" value={product.quantity} onChange={(n) => actions.setQuantity(product.id, n)} />
+      {product.measure === 'some' ? (
+        <span className="pill-btn some-pill">чуть-чуть</span>
+      ) : (
+        <Stepper size="sm" value={product.quantity} onChange={(n) => actions.setQuantity(product.id, n)} />
+      )}
     </div>
   )
 }

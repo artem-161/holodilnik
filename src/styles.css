@@ -1582,3 +1582,18 @@ textarea.input {
 .footnote.error {
   color: var(--danger);
 }
+
+.some-pill {
+  pointer-events: none;
+  color: var(--muted);
+}
+
+.measure-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 4px 12px;
+  font-size: 14.5px;
+  color: var(--muted);
+}

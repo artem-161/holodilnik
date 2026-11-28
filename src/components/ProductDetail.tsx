@@ -29,8 +29,20 @@ export function ProductDetail({ id, onClose, onEdit }: { id: string; onClose: ()
             {active && p.expiresAt && <> · <ExpiryText product={p} /></>}
           </div>
         </div>
-        {active && <Stepper value={p.quantity} onChange={(n) => (n <= 0 ? run(() => actions.setQuantity(p.id, 0))() : actions.setQuantity(p.id, n))} />}
+        {active && p.measure !== 'some' && <Stepper value={p.quantity} onChange={(n) => (n <= 0 ? run(() => actions.setQuantity(p.id, 0))() : actions.setQuantity(p.id, n))} />}
       </div>
+
+      {active && (
+        <div className="measure-line">
+          <span>Сколько осталось</span>
+          <div className="seg-mini">
+            <button type="button" className={p.measure !== 'some' ? 'on' : ''} onClick={() => actions.setMeasure(p.id, 'pcs')}>
+              {p.measure !== 'some' ? `${p.quantity} шт` : 'штуки'}
+            </button>
+            <button type="button" className={p.measure === 'some' ? 'on' : ''} onClick={() => actions.setMeasure(p.id, 'some')}>чуть-чуть</button>
+          </div>
+        </div>
+      )}
 
       {p.note && <div className="note">💬 {p.note}</div>}
 
