@@ -135,6 +135,22 @@ function listId(name: string): string {
  * Всё из нашего списка, о чём нет ни одной записи, попадает в «Не хватает».
  * Так «Не хватает» всегда показывает весь список минус то, что есть дома, — и после сброса тоже.
  */
+/** Разовые переносы мест (флаг — чтобы потом можно было переложить вручную). */
+const FIX_KEY = 'holodilnik.fix.sgushenka'
+function applyFixes(db: DB): DB {
+  if (localStorage.getItem(FIX_KEY) || !db.products.length) return db
+  localStorage.setItem(FIX_KEY, '1')
+  const fridge = db.locations.some((l) => l.id === 'fridge') ? 'fridge' : null
+  if (!fridge) return db
+  let changed = false
+  const products = db.products.map((p) => {
+    if (!norm(p.name).startsWith('сгущ') || p.location === fridge) return p
+    changed = true
+    return { ...p, location: fridge, category: categoryFor(p.name), updatedAt: Date.now() }
+  })
+  return changed ? { ...db, products } : db
+}
+
 function ensureList(db: DB): DB {
   const known = new Set(db.products.map((p) => norm(p.name)))
   const ids = new Set(db.locations.map((l) => l.id))
@@ -148,6 +164,9 @@ function ensureList(db: DB): DB {
   return added.length ? { ...db, products: [...db.products, ...added] } : db
 }
 
+/** В режиме синхронизации разовые правки делаем по данным из облака, а не по локальной копии. */
+const sync0 = () => !!firebaseConfig && !!localStorage.getItem('holodilnik.household')
+
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
@@ -160,7 +179,7 @@ function load(): DB {
           localStorage.setItem(KEY, JSON.stringify(db))
           localStorage.setItem(YULIA_KEY, '1')
         }
-        const listed = ensureList(db)
+        const listed = ensureList(sync0() ? db : applyFixes(db))
         if (listed !== db) {
           db = listed
           localStorage.setItem(KEY, JSON.stringify(db))
@@ -241,7 +260,7 @@ async function startSync(code: string) {
       code,
       (data) => {
         save({ ...state, ...data })
-        const listed = ensureList(state)
+        const listed = ensureList(conn ? applyFixes(state) : state)
         if (conn && listed !== state) commit(listed)
       },
       (status, error) => setSync({ status, error }),
