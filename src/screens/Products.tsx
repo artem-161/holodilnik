@@ -101,7 +101,7 @@ export function Products({ segment, onSegment, onOpen, onAdd, onAddMissing, onSe
         </div>
       )}
 
-      {segment === 'have' && active.length === 0 && missing.length === 0 ? (
+      {segment === 'have' && active.length === 0 ? (
         <div className="empty">
           <div className="empty-emoji">🧊</div>
           <h3>Пока пусто</h3>

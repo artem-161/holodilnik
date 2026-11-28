@@ -323,6 +323,27 @@ export const SHAPES = {
       </g>
     </>
   ),
+  bellPepper: (p: Paint) => (
+    <>
+      <path d="M24 13c-2-1-6-1.6-9 .4C10 16.6 9.6 25 11 31c1.4 6 5 10 8 10 2 0 3.2-1.4 5-1.4s3 1.4 5 1.4c3 0 6.6-4 8-10 1.4-6 1-14.4-4-17.6-3-2-7-1.4-9-.4Z" fill={p.main} />
+      <path d="M24 14c-1.6 4-1.8 18 0 25.6" stroke={p.dark} strokeWidth="1.2" fill="none" opacity=".45" />
+      <path d="M33 13.4c5 3.2 5.4 11.6 4 17.6-1.4 6-5 10-8 10 3-3 5.4-8.6 5.6-14.4.2-5-.6-10.2-1.6-13.2Z" fill={p.dark} opacity=".35" />
+      <path d="M14 19c-1.4 3.4-1.4 8-.6 11.6" stroke="#fff" strokeWidth="1.8" fill="none" opacity=".5" strokeLinecap="round" />
+      <path d="M18 14c2-1.6 4-2 6-1.6s4 .2 6 1.6c-2 .8-4 1-6 .4s-4 0-6-.4Z" fill={p.accent} />
+      <path d="M24 13c0-3 1-5.4 3.4-7" stroke={p.accent} strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    </>
+  ),
+  mandarin: (p: Paint) => (
+    <>
+      <ellipse cx="24" cy="27" rx="16" ry="14" fill={p.main} />
+      <path d="M34 15.6c5 3 7 8 6 13-1.6 7.4-8 11.6-15 12.4 7-3 11-8 11.2-14 .2-4-1-8-2.2-11.4Z" fill={p.dark} opacity=".3" />
+      {[[17, 22], [22, 30], [29, 24], [15, 31], [31, 33], [24, 21]].map(([x, y]) => <circle key={`${x}${y}`} cx={x} cy={y} r=".7" fill={p.dark} opacity=".35" />)}
+      <path d="M12 23c1-4 4-7 8-8" stroke="#fff" strokeWidth="2" fill="none" opacity=".45" strokeLinecap="round" />
+      <circle cx="24" cy="13.6" r="1.6" fill={p.dark} />
+      <path d="M24.6 13c3-4.6 8-5.4 11-4-2.4 3.6-6.6 5-11 4Z" fill={p.accent} />
+      <path d="M25 12.8c3-2 6-2.8 9-3.2" stroke={p.dark} strokeWidth=".6" fill="none" opacity=".4" />
+    </>
+  ),
   potato: (p: Paint) => (
     <>
       <path d="M8 27c-1-8 6-15 15-15 10 0 17 5 17 12 0 9-7 14-16 14S9 34 8 27Z" fill={p.main} />

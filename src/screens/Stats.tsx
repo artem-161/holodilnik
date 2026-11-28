@@ -14,9 +14,11 @@ export function Stats() {
   // стартовый запас (загруженный список, инвентаризация) — не покупка
   const purchases = db.products.filter((p) => !p.baseline && p.initialQuantity > 0)
   const bought = purchases.filter((p) => p.purchasedAt.startsWith(month))
-  const eaten = db.products.filter((p) => p.status === 'finished' && p.closedAt?.startsWith(month))
-  const thrown = db.products.filter((p) => p.status === 'discarded' && p.closedAt?.startsWith(month))
-  const thrownTop = top(db.products.filter((p) => p.status === 'discarded').map((p) => p.name))
+  // закрытое до «Начать учёт с нуля» и просто отмеченное «не хватает» — не съедено и не выброшено
+  const closed = db.products.filter((p) => !p.archived && p.initialQuantity > 0)
+  const eaten = closed.filter((p) => p.status === 'finished' && p.closedAt?.startsWith(month))
+  const thrown = closed.filter((p) => p.status === 'discarded' && p.closedAt?.startsWith(month))
+  const thrownTop = top(closed.filter((p) => p.status === 'discarded').map((p) => p.name))
   const boughtTop = top(purchases.map((p) => p.name))
   const max = boughtTop[0]?.[1] ?? 1
 

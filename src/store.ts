@@ -124,6 +124,30 @@ function migrateYulia(db: DB): DB {
   return { ...db, products }
 }
 
+/** Стабильный id записи-«заглушки» для продукта из нашего списка: оба телефона создают один и тот же документ. */
+function listId(name: string): string {
+  let h = 0
+  for (const ch of norm(name)) h = (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0
+  return `list-${h.toString(36)}`
+}
+
+/**
+ * Всё из нашего списка, о чём нет ни одной записи, попадает в «Не хватает».
+ * Так «Не хватает» всегда показывает весь список минус то, что есть дома, — и после сброса тоже.
+ */
+function ensureList(db: DB): DB {
+  const known = new Set(db.products.map((p) => norm(p.name)))
+  const ids = new Set(db.locations.map((l) => l.id))
+  const fallback = db.locations[0]?.id ?? 'fridge'
+  const now = Date.now()
+  const added: Product[] = MY_PRODUCTS.filter(([name]) => !known.has(norm(name))).map(([name, , loc]) => ({
+    id: listId(name), name, category: categoryFor(name), location: ids.has(loc) ? loc : fallback,
+    quantity: 0, initialQuantity: 0, purchasedAt: todayISO(), status: 'finished', baseline: true, archived: true,
+    createdBy: db.settings.userName || 'я', createdAt: now, updatedAt: now,
+  }))
+  return added.length ? { ...db, products: [...db.products, ...added] } : db
+}
+
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
@@ -136,6 +160,11 @@ function load(): DB {
           localStorage.setItem(KEY, JSON.stringify(db))
           localStorage.setItem(YULIA_KEY, '1')
         }
+        const listed = ensureList(db)
+        if (listed !== db) {
+          db = listed
+          localStorage.setItem(KEY, JSON.stringify(db))
+        }
         // разовый перенос по нашему списку — потом места, выбранные вручную, не трогаем
         if (localStorage.getItem(MOVES_KEY)) return db
         const moved = relocate(db)
@@ -147,7 +176,7 @@ function load(): DB {
   } catch {
     /* повреждённые данные */
   }
-  return empty()
+  return ensureList(empty())
 }
 
 let state: DB = load()
@@ -210,7 +239,11 @@ async function startSync(code: string) {
     const cloud = await import('./cloud')
     conn = await cloud.connect(
       code,
-      (data) => save({ ...state, ...data }),
+      (data) => {
+        save({ ...state, ...data })
+        const listed = ensureList(state)
+        if (conn && listed !== state) commit(listed)
+      },
       (status, error) => setSync({ status, error }),
     )
   } catch (e) {
@@ -323,16 +356,16 @@ export const actions = {
 
   /** Количество в штуках. Дошли до нуля — продукт закончился. */
   setQuantity(id: string, n: number) {
-    if (n <= 0) patchProduct(id, { quantity: 0, status: 'finished', closedAt: todayISO() })
+    if (n <= 0) patchProduct(id, { quantity: 0, status: 'finished', closedAt: todayISO(), archived: undefined })
     else patchProduct(id, { quantity: n })
   },
 
   finish(id: string) {
-    patchProduct(id, { status: 'finished', closedAt: todayISO() })
+    patchProduct(id, { status: 'finished', closedAt: todayISO(), archived: undefined })
   },
 
   discard(id: string) {
-    patchProduct(id, { status: 'discarded', closedAt: todayISO() })
+    patchProduct(id, { status: 'discarded', closedAt: todayISO(), archived: undefined })
   },
 
   restore(id: string) {
@@ -347,7 +380,7 @@ export const actions = {
   /** Отметить, что чего-то нет дома, без истории покупки. */
   addMissing(name: string) {
     const p = makeProduct({ name, location: state.locations[0]?.id ?? 'fridge', quantity: 0, purchasedAt: todayISO() })
-    commit({ ...state, products: [{ ...p, status: 'finished', closedAt: todayISO() }, ...state.products] })
+    commit({ ...state, products: [{ ...p, status: 'finished', closedAt: todayISO(), archived: true }, ...state.products] })
   },
 
   /** Загрузить наш список в «В наличии» (по 1 шт, без срока). Возвращает, сколько добавлено. */
@@ -441,7 +474,7 @@ export const actions = {
     if (!recipe) return
     const today = todayISO()
     const products = state.products.map((p) => ({ ...p }))
-    const close = (p: Product) => Object.assign(p, { quantity: 0, status: 'finished', closedAt: today, updatedAt: Date.now() })
+    const close = (p: Product) => Object.assign(p, { quantity: 0, status: 'finished', closedAt: today, archived: undefined, updatedAt: Date.now() })
     for (const ing of recipe.ingredients as Ingredient[]) {
       if (ing.mode === 'pcs') {
         let left = ing.qty
@@ -500,19 +533,21 @@ export const actions = {
   },
   /**
    * Начать учёт с нуля: всё, что сейчас в наличии, становится стартовым запасом (не покупкой),
-   * история «закончилось/выбросили» и счётчики рецептов обнуляются. Покупки и рецепты остаются.
+   * всё закрытое остаётся в «Не хватает», но в анализе больше не считается. Счётчики рецептов обнуляются.
    */
   startFresh() {
     const now = Date.now()
-    commit({
+    commit(ensureList({
       ...state,
-      products: state.products
-        .filter((p) => p.status === 'active')
-        .map((p) => ({ ...p, baseline: true, initialQuantity: p.quantity, updatedAt: now })),
+      products: state.products.map((p) =>
+        p.status === 'active'
+          ? { ...p, baseline: true, initialQuantity: p.quantity, updatedAt: now }
+          : { ...p, baseline: true, archived: true, updatedAt: now },
+      ),
       recipes: state.recipes.map((r) => ({ ...r, cookedCount: 0, lastCookedAt: undefined })),
-    })
+    }))
   },
   reset() {
-    commit({ ...empty(), settings: state.settings, locations: state.locations })
+    commit(ensureList({ ...empty(), settings: state.settings, locations: state.locations }))
   },
 }

@@ -21,6 +21,8 @@ export interface Product {
   status: Status
   /** Стартовый запас (загрузили список / инвентаризация) — не считается покупкой в анализе */
   baseline?: boolean
+  /** Закрыт до «Начать учёт с нуля» (или просто отмечен «не хватает») — в «Не хватает» виден, в анализе не считается */
+  archived?: boolean
   closedAt?: string
   createdBy: string
   createdAt: number
